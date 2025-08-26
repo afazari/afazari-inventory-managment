@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="html-title">Afazari Inventory Manager</title>
+  <link rel="stylesheet" href="index.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "@google/genai": "https://esm.sh/@google/genai@^0.12.0"
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script type="module" src="index.tsx"></script>
+</head>
+<body>
+  <div id="app-container">
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <h1 id="app-title">Afazari Inventory</h1>
+      </div>
+      <nav id="main-nav">
+        <ul>
+          <li><a href="#" class="nav-link" data-view="dashboard" id="nav-dashboard">Dashboard</a></li>
+          <li><a href="#" class="nav-link active" data-view="inventory" id="nav-inventory">Inventory</a></li>
+          <li><a href="#" class="nav-link" data-view="reports" id="nav-reports">Reports</a></li>
+          <li><a href="#" class="nav-link" data-view="settings" id="nav-settings">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar-footer">
+         <div class="language-selector">
+            <label for="lang-select" id="lang-select-label">Language:</label>
+            <select id="lang-select"></select>
+         </div>
+         <div class="theme-switcher">
+            <span id="theme-label-light">Light</span>
+            <label class="switch">
+              <input type="checkbox" id="theme-toggle">
+              <span class="slider round"></span>
+            </label>
+            <span id="theme-label-dark">Dark</span>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main-content">
+      <!-- Views will be dynamically shown/hidden -->
+      <div id="dashboard-view" class="view"></div>
+      <div id="inventory-view" class="view"></div>
+      <div id="reports-view" class="view"></div>
+      <div id="settings-view" class="view"></div>
+    </main>
+  </div>
+
+  <!-- Add/Edit Item Modal -->
+  <div id="add-item-modal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-content" role="document">
+      <header class="modal-header">
+        <h3 id="modal-title">Add New Item</h3>
+        <button id="close-modal-btn" class="close-btn" aria-label="Close modal">&times;</button>
+      </header>
+      <form id="add-item-form">
+        <input type="hidden" id="item-id">
+        <div class="form-group">
+          <label for="item-name" id="label-item-name">Product Name</label>
+          <input type="text" id="item-name" required>
+        </div>
+        <div class="form-group">
+            <label for="item-sku" id="label-item-sku">SKU</label>
+            <div class="input-with-button">
+              <input type="text" id="item-sku" required>
+              <button type="button" id="scan-qr-btn" class="icon-btn" aria-label="Scan QR Code">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+              </button>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="item-quantity" id="label-item-quantity">Quantity</label>
+                <input type="number" id="item-quantity" required min="0">
+            </div>
+             <div class="form-group">
+                <label for="item-cost" id="label-item-cost">Cost (per unit)</label>
+                <input type="number" id="item-cost" required min="0" step="0.01">
+            </div>
+            <div class="form-group">
+                <label for="item-price" id="label-item-price">Price (per unit)</label>
+                <input type="number" id="item-price" required min="0" step="0.01">
+            </div>
+        </div>
+         <div class="form-group">
+            <label for="item-low-stock" id="label-item-low-stock">Low Stock Threshold</label>
+            <input type="number" id="item-low-stock" min="0" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="item-description" id="label-item-description">Description</label>
+            <textarea id="item-description" rows="3"></textarea>
+            <button type="button" id="generate-desc-btn" class="secondary-btn">
+                <span id="generate-desc-btn-text">Generate with AI</span>
+                <span class="spinner hidden"></span>
+            </button>
+        </div>
+        <div class="modal-footer">
+            <button type="button" id="cancel-btn" class="secondary-btn">Cancel</button>
+            <button type="submit" id="save-item-btn" class="primary-btn">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR Scanner Modal -->
+  <div id="qr-scanner-modal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-content" role="document">
+        <header class="modal-header">
+            <h3 id="qr-modal-title">Scan QR Code</h3>
+            <button id="close-qr-scanner-btn" class="close-btn" aria-label="Close scanner">&times;</button>
+        </header>
+        <div id="qr-reader"></div>
+        <div class="modal-footer">
+             <button type="button" id="cancel-qr-scan-btn" class="secondary-btn">Cancel</button>
+        </div>
+    </div>
+  </div>
+
+  <!-- Record Sale Modal -->
+  <div id="record-sale-modal" class="modal-overlay" aria-hidden="true" role="dialog">
+    <div class="modal-content" role="document">
+      <header class="modal-header">
+        <h3 id="sale-modal-title">Record Sale</h3>
+        <button id="close-sale-modal-btn" class="close-btn" aria-label="Close modal">&times;</button>
+      </header>
+      <form id="record-sale-form">
+        <input type="hidden" id="sale-item-id">
+        <h4 id="sale-item-name"></h4>
+        <div class="form-group">
+          <label for="sale-quantity" id="label-sale-quantity">Quantity Sold</label>
+          <input type="number" id="sale-quantity" required min="1">
+        </div>
+        <div class="modal-footer">
+            <button type="button" id="cancel-sale-btn" class="secondary-btn">Cancel</button>
+            <button type="submit" id="confirm-sale-btn" class="primary-btn">Confirm Sale</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</body>
+</html>

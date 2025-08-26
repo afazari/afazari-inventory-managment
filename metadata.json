@@ -1,0 +1,7 @@
+{
+  "name": "Afazari Inventory Manager",
+  "description": "A multi-language inventory management app for small business owners. Track inventory, manage stock, and use AI to streamline your workflow.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
